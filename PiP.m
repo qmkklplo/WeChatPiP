@@ -16,7 +16,7 @@
 @implementation WCP
 -(UIWindow*)window { for(UIScene*s in UIApplication.sharedApplication.connectedScenes) if([s isKindOfClass:UIWindowScene.class]) for(UIWindow*w in ((UIWindowScene*)s).windows) if(w.isKeyWindow)return w; return nil; }
 -(UITabBar*)find:(UIView*)v { if([v isKindOfClass:UITabBar.class])return (UITabBar*)v; for(UIView*c in v.subviews){UITabBar*b=[self find:c];if(b)return b;}return nil; }
--(void)scan { UIWindow*b=[self window];if(!b)return;if(!self.announced){self.announced=YES;[self toast:@"WeChatPiP V0.7 已加载"];}if(b==self.bar)return;[self.bar removeGestureRecognizer:self.gesture];self.bar=b;self.gesture=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(toggle:)];self.gesture.minimumPressDuration=.8;self.gesture.cancelsTouchesInView=YES;self.gesture.delegate=self;[b addGestureRecognizer:self.gesture]; }
+-(void)scan { UIWindow*b=[self window];if(!b)return;if(!self.announced){self.announced=YES;[self toast:@"WeChatPiP V0.8 已加载"];}if(b==self.bar)return;[self.bar removeGestureRecognizer:self.gesture];self.bar=b;self.gesture=[[UILongPressGestureRecognizer alloc]initWithTarget:self action:@selector(toggle:)];self.gesture.minimumPressDuration=.8;self.gesture.cancelsTouchesInView=YES;self.gesture.delegate=self;[b addGestureRecognizer:self.gesture]; }
 -(BOOL)gestureRecognizer:(UIGestureRecognizer*)g shouldReceiveTouch:(UITouch*)t { CGPoint p=[t locationInView:self.bar];CGRect b=self.bar.bounds;CGFloat bottom=self.bar.safeAreaInsets.bottom;return p.x<b.size.width/4 && p.y>b.size.height-bottom-65 && p.y<b.size.height-bottom; }
 -(BOOL)gestureRecognizer:(UIGestureRecognizer*)g shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer*)other {return NO;}
 -(BOOL)gestureRecognizer:(UIGestureRecognizer*)g shouldBeRequiredToFailByGestureRecognizer:(UIGestureRecognizer*)other {return [other isKindOfClass:UILongPressGestureRecognizer.class];}
@@ -26,11 +26,11 @@
 if(self.pip||![NSUserDefaults.standardUserDefaults boolForKey:@"WeChatPiP.enabled"]||!AVPictureInPictureController.isPictureInPictureSupported)return;
 UIWindow*w=[self window];if(!w)return;
 NSError*err=nil;[[AVAudioSession sharedInstance] setCategory:AVAudioSessionCategoryPlayback mode:AVAudioSessionModeMoviePlayback options:AVAudioSessionCategoryOptionMixWithOthers error:&err];[[AVAudioSession sharedInstance] setActive:YES error:&err];
-self.layer=[AVSampleBufferDisplayLayer new];self.layer.frame=CGRectMake(8,w.safeAreaInsets.top+8,160,90);self.layer.videoGravity=AVLayerVideoGravityResizeAspect;[w.layer addSublayer:self.layer];
+self.layer=[AVSampleBufferDisplayLayer new];self.layer.frame=CGRectMake(8,w.safeAreaInsets.top+8,160,90);self.layer.videoGravity=AVLayerVideoGravityResizeAspect;CMTimebaseRef tb=NULL;if(CMTimebaseCreateWithSourceClock(kCFAllocatorDefault,CMClockGetHostTimeClock(),&tb)==noErr){CMTimebaseSetTime(tb,kCMTimeZero);CMTimebaseSetRate(tb,1.0);self.layer.controlTimebase=tb;CFRelease(tb);}[w.layer addSublayer:self.layer];
 AVPictureInPictureControllerContentSource*source=[[AVPictureInPictureControllerContentSource alloc]initWithSampleBufferDisplayLayer:self.layer playbackDelegate:self];
-self.pip=[[AVPictureInPictureController alloc]initWithContentSource:source];self.pip.delegate=self;self.pip.canStartPictureInPictureAutomaticallyFromInline=YES;
+self.pip=[[AVPictureInPictureController alloc]initWithContentSource:source];self.pip.delegate=self;self.pip.requiresLinearPlayback=YES;self.pip.canStartPictureInPictureAutomaticallyFromInline=YES;
 [self frame];self.frameTimer=[NSTimer scheduledTimerWithTimeInterval:.1 repeats:YES block:^(NSTimer*t){[self frame];}];
-dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{if(self.pip){BOOL possible=self.pip.isPictureInPicturePossible;BOOL audio=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"UIBackgroundModes"] containsObject:@"audio"];[self toast:[NSString stringWithFormat:@"V0.7 PiP=%@ 后台音频=%@ 视频状态=%ld",possible?@"YES":@"NO",audio?@"YES":@"NO",(long)self.layer.status]];if(possible&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive)[self.pip startPictureInPicture];}});
+dispatch_after(dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC),dispatch_get_main_queue(),^{if(self.pip){BOOL possible=self.pip.isPictureInPicturePossible;BOOL audio=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"UIBackgroundModes"] containsObject:@"audio"];[self toast:[NSString stringWithFormat:@"V0.8 PiP=%@ 后台音频=%@ 视频状态=%ld",possible?@"YES":@"NO",audio?@"YES":@"NO",(long)self.layer.status]];if(possible&&UIApplication.sharedApplication.applicationState==UIApplicationStateActive)[self.pip startPictureInPicture];}});
 }
 -(void)frame {
 if(!self.layer)return;
@@ -40,11 +40,11 @@ CVPixelBufferRef b=NULL;NSDictionary*attrs=@{(id)kCVPixelBufferIOSurfaceProperti
 if(CVPixelBufferCreate(kCFAllocatorDefault,320,180,kCVPixelFormatType_32BGRA,(__bridge CFDictionaryRef)attrs,&b)!=kCVReturnSuccess)return;
 CVPixelBufferLockBaseAddress(b,0);for(int y=0;y<180;y++){uint32_t*r=(uint32_t*)((char*)CVPixelBufferGetBaseAddress(b)+y*CVPixelBufferGetBytesPerRow(b));for(int x=0;x<320;x++)r[x]=0xff123b29;}CVPixelBufferUnlockBaseAddress(b,0);
 CMVideoFormatDescriptionRef f=NULL;CMSampleBufferRef sample=NULL;
-if(CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault,b,&f)==noErr){CMSampleTimingInfo timing={CMTimeMake(1,10),CMTimeMake(self.frameNumber++,10),kCMTimeInvalid};if(CMSampleBufferCreateReadyWithImageBuffer(kCFAllocatorDefault,b,f,&timing,&sample)==noErr){CFArrayRef a=CMSampleBufferGetSampleAttachmentsArray(sample,true);if(a&&CFArrayGetCount(a))CFDictionarySetValue((CFMutableDictionaryRef)CFArrayGetValueAtIndex(a,0),kCMSampleAttachmentKey_DisplayImmediately,kCFBooleanTrue);[self.layer enqueueSampleBuffer:sample];CFRelease(sample);}CFRelease(f);}CVPixelBufferRelease(b);
+if(CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault,b,&f)==noErr){CMSampleTimingInfo timing={CMTimeMake(1,10),self.layer.controlTimebase?CMTimebaseGetTime(self.layer.controlTimebase):CMTimeMake(self.frameNumber++,10),kCMTimeInvalid};if(CMSampleBufferCreateReadyWithImageBuffer(kCFAllocatorDefault,b,f,&timing,&sample)==noErr){CFArrayRef a=CMSampleBufferGetSampleAttachmentsArray(sample,true);if(a&&CFArrayGetCount(a))CFDictionarySetValue((CFMutableDictionaryRef)CFArrayGetValueAtIndex(a,0),kCMSampleAttachmentKey_DisplayImmediately,kCFBooleanTrue);[self.layer enqueueSampleBuffer:sample];CFRelease(sample);}CFRelease(f);}CVPixelBufferRelease(b);
 }
--(void)pictureInPictureController:(AVPictureInPictureController*)c setPlaying:(BOOL)playing {}
--(CMTimeRange)pictureInPictureControllerTimeRangeForPlayback:(AVPictureInPictureController*)c {return CMTimeRangeMake(kCMTimeZero,kCMTimePositiveInfinity);}
--(BOOL)pictureInPictureControllerIsPlaybackPaused:(AVPictureInPictureController*)c {return NO;}
+-(void)pictureInPictureController:(AVPictureInPictureController*)c setPlaying:(BOOL)playing {if(self.layer.controlTimebase)CMTimebaseSetRate(self.layer.controlTimebase,playing?1.0:0.0);[c invalidatePlaybackState];}
+-(CMTimeRange)pictureInPictureControllerTimeRangeForPlayback:(AVPictureInPictureController*)c {return CMTimeRangeMake(kCMTimeNegativeInfinity,kCMTimePositiveInfinity);}
+-(BOOL)pictureInPictureControllerIsPlaybackPaused:(AVPictureInPictureController*)c {return self.layer.controlTimebase&&CMTimebaseGetRate(self.layer.controlTimebase)==0;}
 -(void)pictureInPictureController:(AVPictureInPictureController*)c didTransitionToRenderSize:(CMVideoDimensions)size {}
 -(void)pictureInPictureController:(AVPictureInPictureController*)c skipByInterval:(CMTime)interval completionHandler:(void (^)(void))completion {completion();}
 -(void)background {  }
