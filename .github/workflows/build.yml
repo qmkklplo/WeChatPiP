@@ -8,6 +8,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          if [ ! -f Media.h ]; then
+            command -v ffmpeg >/dev/null || brew install ffmpeg
+            ffmpeg -hide_banner -loglevel error -f lavfi -i color=c=0x123b29:s=320x180:r=25 -f lavfi -i anullsrc=r=44100:cl=stereo -t 8 -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart /tmp/wcp.mp4
+            printf '#define WCP_MEDIA_BASE64 "' > Media.h
+            base64 -i /tmp/wcp.mp4 | tr -d '\n' >> Media.h
+            printf '"\n' >> Media.h
+          fi
           xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -dynamiclib PiP.m -framework UIKit -framework AVKit -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework Foundation -framework QuartzCore -install_name @rpath/WeChatPiP.dylib -o WeChatPiP.dylib
       - name: Publish experimental release
         env:
