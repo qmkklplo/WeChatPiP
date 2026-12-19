@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -dynamiclib PiP.m -framework UIKit -framework AVKit -framework AVFoundation -framework CoreVideo -framework Foundation -framework QuartzCore -install_name @rpath/WeChatPiP.dylib -o WeChatPiP.dylib
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -dynamiclib PiP.m -framework UIKit -framework AVKit -framework AVFoundation -framework CoreMedia -framework CoreVideo -framework Foundation -framework QuartzCore -install_name @rpath/WeChatPiP.dylib -o WeChatPiP.dylib
       - uses: actions/upload-artifact@v4
         with:
           name: WeChatPiP
